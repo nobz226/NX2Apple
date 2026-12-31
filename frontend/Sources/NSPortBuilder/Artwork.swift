@@ -33,10 +33,17 @@ actor ArtworkStore {
         self.allowsFileURLs = allowsFileURLs
     }
 
-    /// Where a title's banner is kept; nil while it has none.
+    /// Where a title's banner is kept; nil while it has none. A banner downloaded or placed beside the library
+    /// comes first; then the default set shipped inside the app (Contents/Resources/artwork/<title ID>.jpg), which
+    /// also keeps those titles from being looked up online.
     nonisolated static func cachedBanner(_ titleID: String, in directory: URL = ArtworkStore.shared.directory) -> URL? {
-        let url = directory.appendingPathComponent(titleID.uppercased() + ".jpg")
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        let name = titleID.uppercased() + ".jpg"
+        let url = directory.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: url.path) { return url }
+        guard directory == ArtworkStore.shared.directory,
+              let bundled = Bundle.main.resourceURL?.appendingPathComponent("artwork/" + name),
+              FileManager.default.fileExists(atPath: bundled.path) else { return nil }
+        return bundled
     }
 
     /// Download the banners the given titles lack. Returns the title IDs that got one.
